@@ -1,0 +1,44 @@
+package org.example;
+
+import org.junit.jupiter.api.Test;
+import java.math.BigDecimal;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public class CalculatorTest {
+    private final Calculator calculator = new Calculator();
+
+    @Test
+    void addsTwoNumbers(){
+        BigDecimal result = calculator.add( new BigDecimal("2"),new BigDecimal("3"));
+        assertEquals(new BigDecimal("5"),result) ;
+    }
+    @Test
+    void subtractsTwoNumbers(){
+        BigDecimal result = calculator.subtract(new BigDecimal("5"),new BigDecimal("4"));
+        assertEquals(new BigDecimal("1"),result) ;
+    }
+
+    @Test
+    void dividesWithTwoDecimals(){
+        BigDecimal result = calculator.divide(new BigDecimal("10"),new BigDecimal("4"));
+        assertEquals(new BigDecimal("2.50"),result) ;
+    }
+
+    @Test
+    void refusesDivisionByZero(){
+        assertThrows(IllegalArgumentException.class,
+                () -> calculator.divide(BigDecimal.TEN, BigDecimal.ZERO));
+    }
+
+    @Test
+    void multiplysTwoNumbers(){
+        BigDecimal result = calculator.multiply(new BigDecimal("2"),new BigDecimal("3"));
+        assertEquals(new BigDecimal("6"),result) ;
+    }
+    @Test
+    void roundsOneThirdToTwoDecimals() {
+        BigDecimal result = calculator.divide(new BigDecimal("1"), new BigDecimal("3"));
+        assertEquals(new BigDecimal("0.33"), result);
+    }
+}
