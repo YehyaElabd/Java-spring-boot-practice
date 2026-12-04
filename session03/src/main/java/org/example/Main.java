@@ -12,22 +12,17 @@ public class Main {
             if (first.equals("q")) {
                 break;
             }
-            String operator = IO.readln("Operator ( + - * /):");
+            String operator = IO.readln("Operator ( + - * / %):");
             String second = IO.readln("Second Number: ");
             try {
                 BigDecimal a = new BigDecimal(first.trim());
                 BigDecimal b = new BigDecimal(second.trim());
 
-                switch (operator) {
-                    case "+" -> IO.println(calculator.add(a, b));
-                    case "-" -> IO.println(calculator.subtract(a, b));
-                    case "*" -> IO.println(calculator.multiply(a, b));
-                    case "/" -> IO.println(calculator.divide(a, b));
-                    default -> IO.println("Unknown operator");
-                }
+                IO.println(calculator.calculate(operator.trim(), a, b));
+
             } catch (NumberFormatException e) {
                 IO.println("Please enter a valid number");
-            } catch (IllegalArgumentException e) {  // divide by zero
+            } catch (IllegalArgumentException e) {  // divide by zero or unknown symbol
                 IO.println(e.getMessage());
             }
         }

@@ -41,4 +41,19 @@ public class CalculatorTest {
         BigDecimal result = calculator.divide(new BigDecimal("1"), new BigDecimal("3"));
         assertEquals(new BigDecimal("0.33"), result);
     }
+    @Test
+    void calculateUsingSymbol(){
+        BigDecimal result = calculator.calculate("+",new BigDecimal("2"),new BigDecimal("3"));
+        assertEquals(new BigDecimal("5"), result);
+    }
+    @Test
+    void refusesUnknownSymbol(){
+        assertThrows(IllegalArgumentException.class,
+                () -> calculator.calculate("^",BigDecimal.ONE, BigDecimal.ONE));
+    }
+    @Test
+    void calculatesSubtraction() {
+        BigDecimal result = calculator.calculate("-", new BigDecimal("10"), new BigDecimal("3"));
+        assertEquals(new BigDecimal("7"), result);
+    }
 }
