@@ -2,12 +2,9 @@ package org.example;
 
 import java.math.BigDecimal;
 
-public class Remainder implements Operation {
+public class Remainder extends NonZeroOperation {
     @Override
-    public BigDecimal apply(BigDecimal a, BigDecimal b) {
-        if (b.compareTo(BigDecimal.ZERO) == 0) {                      // is b zero?
-            throw new IllegalArgumentException("Cannot divide by zero"); // stop here
-        }
+    protected BigDecimal compute(BigDecimal a, BigDecimal b) {
         return a.remainder(b);
     }
 }

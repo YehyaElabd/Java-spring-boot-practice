@@ -10,35 +10,35 @@ public class CalculatorTest {
 
     @Test
     void addsTwoNumbers(){
-        BigDecimal result = calculator.add( new BigDecimal("2"),new BigDecimal("3"));
+        BigDecimal result = calculator.calculate("+", new BigDecimal("2"),new BigDecimal("3"));
         assertEquals(new BigDecimal("5"),result) ;
     }
     @Test
     void subtractsTwoNumbers(){
-        BigDecimal result = calculator.subtract(new BigDecimal("5"),new BigDecimal("4"));
+        BigDecimal result = calculator.calculate("-",new BigDecimal("5"),new BigDecimal("4"));
         assertEquals(new BigDecimal("1"),result) ;
     }
 
     @Test
     void dividesWithTwoDecimals(){
-        BigDecimal result = calculator.divide(new BigDecimal("10"),new BigDecimal("4"));
+        BigDecimal result = calculator.calculate("/",new BigDecimal("10"),new BigDecimal("4"));
         assertEquals(new BigDecimal("2.50"),result) ;
     }
 
     @Test
     void refusesDivisionByZero(){
         assertThrows(IllegalArgumentException.class,
-                () -> calculator.divide(BigDecimal.TEN, BigDecimal.ZERO));
+                () -> calculator.calculate("/",BigDecimal.TEN, BigDecimal.ZERO));
     }
 
     @Test
-    void multiplysTwoNumbers(){
-        BigDecimal result = calculator.multiply(new BigDecimal("2"),new BigDecimal("3"));
+    void multiplyTwoNumbers(){
+        BigDecimal result = calculator.calculate("*",new BigDecimal("2"),new BigDecimal("3"));
         assertEquals(new BigDecimal("6"),result) ;
     }
     @Test
     void roundsOneThirdToTwoDecimals() {
-        BigDecimal result = calculator.divide(new BigDecimal("1"), new BigDecimal("3"));
+        BigDecimal result = calculator.calculate("/",new BigDecimal("1"), new BigDecimal("3"));
         assertEquals(new BigDecimal("0.33"), result);
     }
     @Test
@@ -55,5 +55,10 @@ public class CalculatorTest {
     void calculatesSubtraction() {
         BigDecimal result = calculator.calculate("-", new BigDecimal("10"), new BigDecimal("3"));
         assertEquals(new BigDecimal("7"), result);
+    }
+    @Test
+    void calculatesRemainder() {
+        BigDecimal result = calculator.calculate("%", new BigDecimal("7"), new BigDecimal("3"));
+        assertEquals(new BigDecimal("1"), result);
     }
 }

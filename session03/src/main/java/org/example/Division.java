@@ -4,12 +4,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 
-public class Division implements Operation {
+public class Division extends NonZeroOperation  {
     @Override
-    public BigDecimal apply(BigDecimal a, BigDecimal b) {
-        if (b.compareTo(BigDecimal.ZERO) == 0) {                      // is b zero?
-            throw new IllegalArgumentException("Cannot divide by zero"); // stop here
-        }
+    protected BigDecimal compute(BigDecimal a, BigDecimal b) {
+
         return a.divide(b,2,RoundingMode.HALF_UP);
     }
 }
