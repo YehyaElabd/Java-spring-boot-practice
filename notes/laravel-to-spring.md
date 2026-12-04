@@ -1,5 +1,12 @@
 # Laravel / PHP to Java / Spring notes
 
+- [Session 1: types, String, var](#session-1-types-string-var)
+- [Session 2: classes and equality](#session-2-classes-and-equality)
+- [Session 3: calculator, exceptions, tests](#session-3-calculator-exceptions-tests)
+- [Session 4: interfaces and abstract classes](#session-4-interfaces-and-abstract-classes)
+- [Maven and pom.xml](#maven-and-pomxml)
+- [Errors I met](#errors-i-met)
+
 ## Session 1: types, String, var
 
 ### Types
@@ -22,7 +29,10 @@
 - An `int` that overflows wraps around with no error: `Integer.MAX_VALUE + 1` is `-2147483648`.
 - `double` can't store `0.1` exactly: `0.1 * 3` prints `0.30000000000000004`.
 - Money: `BigDecimal` created from a `String`, for example `new BigDecimal("19.99")`.
-- `BigDecimal` uses methods, not operators: `price.multiply(BigDecimal.valueOf(quantity))`.
+- `BigDecimal` uses methods, not operators: `price.multiply(BigDecimal.valueOf(quantity))`. Java has no operator overloading. Similar to `bcadd()` in PHP.
+- `a.divide(b, 2, RoundingMode.HALF_UP)`: `2` is the scale (digits after the point), `HALF_UP` rounds 5 upwards.
+- Without a scale, `1 / 3` throws `ArithmeticException` because the result never ends.
+- `equals` treats `2.5` and `2.50` as different. `compareTo(...) == 0` compares only the value.
 
 ### Text to number
 - PHP converts `"3"` automatically. Java doesn't.
@@ -32,6 +42,119 @@
 ### Strings
 - `name.toUpperCase()` returns a new string. Keep it with `name = name.toUpperCase();`.
 
-### Reading an error
-- First line: what went wrong.
-- First line with my package (`org.example`): where to look.
+## Session 2: classes and equality
+
+| PHP | Java |
+|---|---|
+| `__construct()` | Constructor with the class name |
+| `$this->sku` | `this.sku` |
+| `namespace` | `package`, matching the folders |
+
+### Methods
+```java
+public String toString() { ... }
+// access | return type | name (inputs) | body
+```
+- `void` means the method returns nothing.
+- **Overloading:** same name, different parameters. `this(sku, "Unknown")` calls another constructor.
+- `final` field: can't be reassigned, so it has no setter.
+- **Getter** reads a private field. **Setter** changes it and can validate.
+- `static` belongs to the class, one copy for all objects. Example: a counter, `Product.getCount()`.
+
+### Object, equals, hashCode
+- Every class is a child of `Object`, which gives `equals`, `hashCode` and `toString`.
+- Default `equals` works like `==`. Default `toString` prints `ClassName@hash`.
+- `@Override` is an annotation: the compiler checks that I really replace a parent method. Java is case-sensitive.
+- If I override `equals`, I override `hashCode` too. Equal objects must have the same hash.
+- `HashSet` refuses duplicates. It uses `hashCode` to find the place, then `equals` to confirm.
+- My test: with `hashCode` the set size was 1, without it 2.
+
+### Imports
+- Same package: no import. Other package: `import`. `java.lang` is automatic.
+
+## Session 3: calculator, exceptions, tests
+
+### Design
+- Logic in `Calculator`, input and output in `Main`, like a service and a controller. This makes logic testable.
+
+### Input and exceptions
+- `IO.readln("...")` reads a line.
+- `throw new IllegalArgumentException("...")` stops the method with an error.
+- `try { } catch (...) { }` handles it.
+- Catch the more specific type first: `NumberFormatException` is a kind of `IllegalArgumentException`.
+- `static void main()` needs no object. `void main()` creates a `Main` object first. Older code: `public static void main(String[] args)`.
+
+### JUnit tests
+- Tests live in `src/test/java`.
+- JUnit runs every `@Test` method, with a fresh test object each time.
+- Steps: prepare, act, check.
+- `assertEquals(expected, actual)` is like `$this->assertEquals`.
+- `assertThrows(Type.class, () -> ...)` is like `$this->expectException`.
+- JUnit asserts are for tests only. In application code use `if` and `throw`.
+- Coverage shows what ran, not that it is correct.
+
+## Session 4: interfaces and abstract classes
+
+### The four ideas in my calculator
+| Idea | Where |
+|---|---|
+| Abstraction | `interface Operation`: what to do, not how |
+| Polymorphism | `operation.apply(a, b)`: one line, different code per object |
+| Composition | `Calculator` has a `Map` of operations |
+| Encapsulation | The map is `private` |
+| Inheritance | `Division extends NonZeroOperation` |
+
+- New operator = one new class + one line in the map. `Main` doesn't change.
+- `implements` = promise to follow an interface. `extends` = child of a class.
+
+### Abstract class
+```java
+public abstract class NonZeroOperation implements Operation {
+    public final BigDecimal apply(BigDecimal a, BigDecimal b) {
+        // check b is not zero, then:
+        return compute(a, b);
+    }
+
+    protected abstract BigDecimal compute(BigDecimal a, BigDecimal b);
+}
+```
+- `abstract class`: can't be created with `new`.
+- `abstract` method: name, inputs and return type, but **no body**. Every concrete child must write it.
+- `final` method: children can't override it.
+- `protected`: visible to children and the same package.
+- Flow: `apply` (parent) checks zero, then calls `compute` (child). This is the **Template Method** pattern.
+
+| | Interface | Abstract class |
+|---|---|---|
+| Use for | A contract | Shared code among related classes |
+| Per class | Implement many | Extend only one |
+| Object fields | No | Yes |
+
+## Maven and pom.xml
+
+`pom.xml` is like `composer.json`.
+
+| Part | Meaning |
+|---|---|
+| `groupId` | Owner, like the vendor name |
+| `artifactId` | Project name |
+| `version` | `SNAPSHOT` = still in development |
+| `maven.compiler.source` / `target` | Java version |
+| `dependencies` | Like `require` |
+| `scope` `test` | Like `require-dev` |
+| `build` / `plugins` | Build tools. Surefire runs tests |
+
+- Libraries are stored in `~/.m2/repository`, shared by all projects. Output goes to `target/`.
+- Phases run in order: validate, compile, test, package, verify, install, deploy.
+- `mvn test` needs `JAVA_HOME` set to JDK 25.
+
+## Errors I met
+
+| Error | Cause | Fix |
+|---|---|---|
+| `ClassNotFoundException` | Java couldn't find the compiled class | Open the Maven project (`pom.xml`) and rebuild |
+| `invalid target release: 25` | `JAVA_HOME` pointed to JDK 17 | Set `JAVA_HOME` to JDK 25 |
+| `method does not override...` | `@Override` without `implements` or `extends` | Add it to the class |
+| `NumberFormatException` | Text is not a number | Catch it and show a message |
+
+Reading an error: the first line says what went wrong; the first line with my package (`org.example`) says where.
