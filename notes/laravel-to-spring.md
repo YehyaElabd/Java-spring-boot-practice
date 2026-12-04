@@ -4,6 +4,7 @@
 - [Session 2: classes and equality](#session-2-classes-and-equality)
 - [Session 3: calculator, exceptions, tests](#session-3-calculator-exceptions-tests)
 - [Session 4: interfaces and abstract classes](#session-4-interfaces-and-abstract-classes)
+- [Session 5: enums](#session-5-enums)
 - [Maven and pom.xml](#maven-and-pomxml)
 - [Errors I met](#errors-i-met)
 
@@ -104,7 +105,7 @@ public String toString() { ... }
 | Encapsulation | The map is `private` |
 | Inheritance | `Division extends NonZeroOperation` |
 
-- New operator = one new class + one line in the map. `Main` doesn't change.
+- New operator = one new class + one line in the map (since Session 5, also one enum value). `Main`'s logic doesn't change.
 - `implements` = promise to follow an interface. `extends` = child of a class.
 
 ### Abstract class
@@ -129,6 +130,57 @@ public abstract class NonZeroOperation implements Operation {
 | Use for | A contract | Shared code among related classes |
 | Per class | Implement many | Extend only one |
 | Object fields | No | Yes |
+
+## Session 5: enums
+
+An enum is a type with a fixed list of values. With `String`, `"pluss"` compiles and fails only when it runs. With an enum, a wrong value doesn't compile.
+
+```java
+public enum Operator {
+    ADD("+"),
+    SUBTRACT("-");   // the list ends with ;
+
+    private final String symbol;
+
+    Operator(String symbol) {   // constructor: same name, no return type
+        this.symbol = symbol;
+    }
+
+    public String getSymbol() {
+        return symbol;
+    }
+
+    public static Operator fromSymbol(String symbol) {
+        for (Operator operator : values()) {
+            if (operator.symbol.equals(symbol)) {
+                return operator;
+            }
+        }
+        throw new IllegalArgumentException("Unknown symbol: " + symbol);
+    }
+}
+```
+
+| PHP 8.1 | Java |
+|---|---|
+| `case Add = '+';` | `ADD("+")`, plus a field and a constructor |
+| `Operator::Add` | `Operator.ADD` |
+| `Operator::cases()` | `Operator.values()` |
+| `$operator->value` | `operator.getSymbol()`, a method I write |
+| `Operator::from('+')` | `fromSymbol("+")`, a method I write |
+
+- Java has no `__construct` word. A constructor has the same name as the class and no return type.
+- An enum constructor can't be `public`, and I can't use `new` on an enum. Each value is created once.
+- Because there is one object per value, `==` is safe for enums.
+- `valueOf("ADD")` searches by the **name**, not by my symbol `"+"`.
+- `fromSymbol` is `static` because I don't have an `Operator` yet. `getSymbol` asks a value I already have.
+- `Main` converts the text once with `fromSymbol`. After that, `Calculator` only receives valid operators.
+- `Operator` (enum) says which symbol. `Operation` (interface) does the math.
+- `Map<Operator, Operation>` connects the two. A new operator = one enum value, one class and one line in the map.
+
+### Testing lesson
+- A test must call my code. `assertEquals(Operator.SUBTRACT, Operator.SUBTRACT)` always passes.
+- A green test can check the wrong thing. My remainder-by-zero test called `DIVIDE` and still passed.
 
 ## Maven and pom.xml
 
@@ -156,5 +208,7 @@ public abstract class NonZeroOperation implements Operation {
 | `invalid target release: 25` | `JAVA_HOME` pointed to JDK 17 | Set `JAVA_HOME` to JDK 25 |
 | `method does not override...` | `@Override` without `implements` or `extends` | Add it to the class |
 | `NumberFormatException` | Text is not a number | Catch it and show a message |
+| `String cannot be converted to Operator` | Passing text where an enum is expected | Pass `Operator.ADD`, or convert with `fromSymbol` |
+| `modifier public not allowed here` | `public` on an enum constructor | Remove `public` |
 
 Reading an error: the first line says what went wrong; the first line with my package (`org.example`) says where.

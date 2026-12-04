@@ -17,8 +17,9 @@ public class Main {
             try {
                 BigDecimal a = new BigDecimal(first.trim());
                 BigDecimal b = new BigDecimal(second.trim());
+                Operator chosen = Operator.fromSymbol(operator.trim());
 
-                IO.println(calculator.calculate(operator.trim(), a, b));
+                IO.println(calculator.calculate(chosen, a, b));
 
             } catch (NumberFormatException e) {
                 IO.println("Please enter a valid number");

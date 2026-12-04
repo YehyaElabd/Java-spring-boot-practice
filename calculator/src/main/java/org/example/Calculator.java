@@ -1,6 +1,6 @@
 package org.example;
+
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Map;
 
 
@@ -8,19 +8,16 @@ public class Calculator {
 
     // Composition: Calculator HAS operations and passes the work to them.
     // Encapsulation: the map is private, so outside code can't reach it directly.
-    private final Map<String, Operation> operations = Map.of(
-            "+", new Addition(),
-            "-", new Subtraction(),
-            "*", new Multiplication(),
-            "/", new Division(),
-            "%", new Remainder()
+    private final Map<Operator, Operation> operations = Map.of(
+            Operator.ADD, new Addition(),
+            Operator.SUBTRACT, new Subtraction(),
+            Operator.MULTIPLY, new Multiplication(),
+            Operator.DIVIDE, new Division(),
+            Operator.REMAINDER, new Remainder()
     );
 
-    public BigDecimal calculate(String symbol, BigDecimal a, BigDecimal b) {
-        Operation operation = operations.get(symbol);
-        if (operation == null) {
-            throw new IllegalArgumentException("Unknown symbol: " + symbol);
-        }
+    public BigDecimal calculate(Operator operator, BigDecimal a, BigDecimal b) {
+        Operation operation = operations.get(operator);
         // Polymorphism: this one line runs different code, depending on the object.
         return operation.apply(a, b);
     }
