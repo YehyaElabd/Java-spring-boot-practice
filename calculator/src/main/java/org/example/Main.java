@@ -19,7 +19,10 @@ public class Main {
                 BigDecimal b = new BigDecimal(second.trim());
                 Operator chosen = Operator.fromSymbol(operator.trim());
 
-                IO.println(calculator.calculate(chosen, a, b));
+                BigDecimal result =   calculator.calculate(chosen, a, b);
+                Calculation calculation  = new Calculation(a ,chosen ,b, result);
+                IO.println("Result: " + calculation.describe());
+
 
             } catch (NumberFormatException e) {
                 IO.println("Please enter a valid number");

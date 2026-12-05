@@ -4,7 +4,7 @@
 - [Session 2: classes and equality](#session-2-classes-and-equality)
 - [Session 3: calculator, exceptions, tests](#session-3-calculator-exceptions-tests)
 - [Session 4: interfaces and abstract classes](#session-4-interfaces-and-abstract-classes)
-- [Session 5: enums](#session-5-enums)
+- [Session 5: enums, records, immutability](#session-5-enums-records-immutability)
 - [Maven and pom.xml](#maven-and-pomxml)
 - [Errors I met](#errors-i-met)
 
@@ -131,7 +131,9 @@ public abstract class NonZeroOperation implements Operation {
 | Per class | Implement many | Extend only one |
 | Object fields | No | Yes |
 
-## Session 5: enums
+## Session 5: enums, records, immutability
+
+### Enums
 
 An enum is a type with a fixed list of values. With `String`, `"pluss"` compiles and fails only when it runs. With an enum, a wrong value doesn't compile.
 
@@ -181,6 +183,56 @@ public enum Operator {
 ### Testing lesson
 - A test must call my code. `assertEquals(Operator.SUBTRACT, Operator.SUBTRACT)` always passes.
 - A green test can check the wrong thing. My remainder-by-zero test called `DIVIDE` and still passed.
+- To prove something did not change, check it **after** the action, not before.
+
+### Records
+
+A record is a short class for holding data. Close to a PHP 8.2 `readonly class` or a DTO.
+
+```java
+public record Calculation(BigDecimal a, Operator operator, BigDecimal b, BigDecimal result) {
+    public String describe() {
+        return a + " " + operator.getSymbol() + " " + b + " = " + result;
+    }
+}
+```
+
+- Java writes the `private final` fields, the constructor, `equals`, `hashCode` and `toString`.
+- Read methods have no `get`: `calculation.result()`.
+- No setters.
+- Record `equals` compares **all** fields. My `Product.equals` compares only `sku`.
+- I still use `new`: the record is the design, `new` creates one object with real values.
+
+| Type | `new`? |
+|---|---|
+| `class`, `record` | yes |
+| `enum` | no, the values already exist |
+
+### Immutability
+
+An immutable object can't change after it is created. A "change" returns a new object, like `CarbonImmutable`.
+
+- `String`, `BigDecimal` are immutable: `price = price.add(BigDecimal.ONE);`
+- `final` locks the variable, not the object. A `final List` can still get new items.
+- A Java `List` is not copied when passed, unlike a PHP array. Both variables point to the same list.
+
+```java
+public record History(List<Calculation> calculations) {
+    public History {                                 // compact constructor: no ( )
+        calculations = List.copyOf(calculations);    // my own copy, can't be changed
+    }
+
+    public History add(Calculation calculation) {    // returns History
+        List<Calculation> newCalculations = new ArrayList<>(calculations);  // copy
+        newCalculations.add(calculation);            // the list's add, not recursion
+        return new History(newCalculations);
+    }
+}
+```
+
+- In my words: `add` copies the current list, adds the new item to the copy, and returns a new `History`. The old one doesn't change.
+- `new ArrayList<>(calculations)`: `<>` means "same type as on the left". The argument fills the new list.
+- `List` is the interface, `ArrayList` is the class that does the work.
 
 ## Maven and pom.xml
 
@@ -210,5 +262,7 @@ public enum Operator {
 | `NumberFormatException` | Text is not a number | Catch it and show a message |
 | `String cannot be converted to Operator` | Passing text where an enum is expected | Pass `Operator.ADD`, or convert with `fromSymbol` |
 | `modifier public not allowed here` | `public` on an enum constructor | Remove `public` |
+| `cannot find symbol: class BigDecimal` | Missing import | `import java.math.BigDecimal;` |
+| `cannot find symbol: class string` | Lowercase type name | `String` |
 
 Reading an error: the first line says what went wrong; the first line with my package (`org.example`) says where.
