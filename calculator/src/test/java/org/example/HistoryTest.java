@@ -27,7 +27,7 @@ public class HistoryTest {
 
         assertEquals(0, empty.calculations().size());   // the old one did not change
         assertEquals(1, one.calculations().size());     // the new one has the item
-        
+
     }
 }
 
