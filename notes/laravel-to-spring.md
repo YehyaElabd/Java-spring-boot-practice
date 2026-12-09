@@ -5,6 +5,7 @@
 - [Session 3: calculator, exceptions, tests](#session-3-calculator-exceptions-tests)
 - [Session 4: interfaces and abstract classes](#session-4-interfaces-and-abstract-classes)
 - [Session 5: enums, records, immutability](#session-5-enums-records-immutability)
+- [Session 6: generics](#session-6-generics)
 - [Maven and pom.xml](#maven-and-pomxml)
 - [Errors I met](#errors-i-met)
 
@@ -234,6 +235,79 @@ public record History(List<Calculation> calculations) {
 - `new ArrayList<>(calculations)`: `<>` means "same type as on the left". The argument fills the new list.
 - `List` is the interface, `ArrayList` is the class that does the work.
 
+## Session 6: generics
+
+Generics are placeholders for **types**, like function parameters are placeholders for values. The compiler checks them, so a wrong type fails **before the program runs**.
+
+PHP has no real generics. `/** @var Collection<int, User> */` is only read by PHPStan or the IDE. PHP still runs with the wrong type.
+
+| Protection | Catches | When |
+|---|---|---|
+| Generics (`<T extends Number>`) | wrong **type** | compile time |
+| My `if` + `throw` in `NonEmptyList` | wrong **value** (empty) | runtime |
+
+### Generic class
+```java
+public record Pair<K, V>(K key, V value) { ... }
+
+Pair<String, Integer> age = new Pair<>("age", 30);   // K = String, V = Integer
+String x = age.value();   // does not compile: V is Integer
+```
+- `<K, V>` after the name declares the placeholders. Letters are only a habit: `T` type, `E` element, `K` key, `V` value.
+- `<>` on the right means "same types as on the left".
+- No primitives: `Box<Integer>`, not `Box<int>`.
+- Without generics I would use `Object` and cast. A wrong cast only crashes at runtime (`ClassCastException`).
+
+### Generic method
+```java
+public static <T> T lastOf(NonEmptyList<T> list) {
+    return list.items().get(list.items().size() - 1);
+}
+```
+- `<T>` goes **before** the return type. The same `T` in input and output links them: a list of `String` gives back a `String`.
+- Java works out `T` from the argument (type inference). I don't write `<String>` at the call.
+- `list.items()` is the record's read method. `get(i)` starts at 0. The last position is `size() - 1`. `getLast()` also exists since Java 21.
+
+### Bounded types
+```java
+public static <T extends Number> double sum(NonEmptyList<T> list) { ... item.doubleValue() ... }
+```
+- Without a bound, `T` can be anything, so Java only allows methods every object has. `doubleValue()` fails.
+- `T extends Number` means `Number` or a child (`Integer`, `Double`, `BigDecimal`). `extends` is also used for interfaces.
+- `sum(List.of("a"))` does not compile: `String` is not a `Number`.
+
+### Wildcards
+```
+Object
+  └── Number
+        ├── Integer
+        ├── Double
+        └── BigDecimal
+```
+- `List<Integer>` is **not** a `List<Number>`, even though `Integer` is a `Number`. If it were, I could add a `Double` to a list of `Integer`s.
+- `List<? extends Number>`: `Number` or a **child**. I can **read** items as `Number`, but I **can't add**.
+- `List<? super Integer>`: `Integer` or a **parent** (`Number`, `Object`). I can **add** `Integer`s.
+- `Double` is a sibling of `Integer`, not a parent, so a `List<Double>` does not match `? super Integer`.
+- **PECS:** Producer `extends`, Consumer `super`.
+- Use `<T>` when I need the type name again (input and output). Use `?` when I only read or add and don't care about the type.
+- `List.of(...)` lists can't be changed. For `fill` I use `new ArrayList<>()`.
+- `for (int i = 0; i < count; i++)` adds `0` to `count - 1`. Starting at 1 with `i <= count` adds `1` to `count`.
+
+### Design: `NonEmptyList`
+```java
+public record NonEmptyList<T>(List<T> items) {
+    public NonEmptyList {
+        if (items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("List cannot be null or empty");
+        }
+        items = List.copyOf(items);
+    }
+}
+```
+- The check is written once. After that, every method that receives a `NonEmptyList<T>` can trust it. Like a Form Request: validate once, then trust.
+- It is a record, not an abstract class. `extends` is for children that behave **differently** (`Division` and `Remainder` fill in different `compute` methods). `NonEmptyList` has one behavior, so there is nothing to override. Records are also `final`.
+- `NonEmptyList` **holds** a list. It is not a list, so I can't pass it where a `List` is expected, and I can't loop over it directly. I use `list.items()`.
+
 ## Maven and pom.xml
 
 `pom.xml` is like `composer.json`.
@@ -264,5 +338,10 @@ public record History(List<Calculation> calculations) {
 | `modifier public not allowed here` | `public` on an enum constructor | Remove `public` |
 | `cannot find symbol: class BigDecimal` | Missing import | `import java.math.BigDecimal;` |
 | `cannot find symbol: class string` | Lowercase type name | `String` |
+| `Integer cannot be converted to String` (on a generic call) | The type in `< >` says `Integer`, the variable says `String` | Fix the variable type or the value |
+| `inference variable T has incompatible bounds` | The two sides (variable and argument, or `extends` bound and argument) ask for different types for `T` | Make both sides use the same type |
+| `int cannot be converted to capture#1 of ? extends Number` | Adding to a `List<? extends ...>`. The real type is unknown | Use `? super` to add, or don't add |
+| `List<Double> cannot be converted to List<? super Integer>` | `Double` is a sibling of `Integer`, not a parent | Pass `List<Integer>`, `List<Number>` or `List<Object>` |
+| `<identifier> expected` | Method calls written in the class body, outside a method | Move the lines inside `main()` |
 
 Reading an error: the first line says what went wrong; the first line with my package (`org.example`) says where.
