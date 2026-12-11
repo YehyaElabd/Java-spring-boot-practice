@@ -6,6 +6,7 @@
 - [Session 4: interfaces and abstract classes](#session-4-interfaces-and-abstract-classes)
 - [Session 5: enums, records, immutability](#session-5-enums-records-immutability)
 - [Session 6: generics](#session-6-generics)
+- [Session 7: collections](#session-7-collections)
 - [Maven and pom.xml](#maven-and-pomxml)
 - [Errors I met](#errors-i-met)
 
@@ -308,6 +309,95 @@ public record NonEmptyList<T>(List<T> items) {
 - It is a record, not an abstract class. `extends` is for children that behave **differently** (`Division` and `Remainder` fill in different `compute` methods). `NonEmptyList` has one behavior, so there is nothing to override. Records are also `final`.
 - `NonEmptyList` **holds** a list. It is not a list, so I can't pass it where a `List` is expected, and I can't loop over it directly. I use `list.items()`.
 
+## Session 7: collections
+
+In PHP one `array` does every job. Java has one type per job. The type says what I mean.
+
+### Which one?
+
+| Job | Interface | Common class | PHP / Laravel |
+|---|---|---|---|
+| Ordered, duplicates OK, by position | `List` | `ArrayList` | `[1, 2, 3]`, `collect()` |
+| Unique items, "is X there?" | `Set` | `HashSet` | `array_unique()`, `->unique()` |
+| Unique, keep insertion order | `Set` | `LinkedHashSet` | |
+| Unique and sorted | `Set` | `TreeSet` | |
+| Look up by a key | `Map` | `HashMap` | `['ali' => 30]` |
+| Key to value, sorted by key | `Map` | `TreeMap` | `ksort()` |
+| First in, first out | `Queue` | `ArrayDeque` | `array_shift`, Laravel jobs |
+| Last in, first out (stack) | `Deque` | `ArrayDeque` | `array_pop` |
+
+- Quick test: **two things (key and value) = `Map`. One thing = `List`, `Set` or `Queue`.**
+- "Find **by** X" = `Map` with X as the key. A `Set` can't give me "the product for `A1`".
+- Undo is a **stack**. Jobs waiting to run are a **queue**.
+- Interface on the left, class on the right: `Map<String, Integer> scores = new TreeMap<>();`. Only the right side changes if I switch.
+- Variables start lowercase (`scoreboard`). Uppercase means a class, so `Scoreboard.put(...)` looks like a static call.
+
+### List
+```java
+List<String> names = new ArrayList<>();
+names.add("Ali");          // duplicates allowed
+names.get(0);              // by position, starts at 0
+names.contains("Ali");
+```
+- `List.of(...)` can't be changed. `new ArrayList<>()` can.
+
+### Set
+```java
+Set<String> unique = new HashSet<>(names);   // removes duplicates
+unique.add("Ali");                            // false: already there
+```
+- `add` returns `true` if the item was new, `false` if it was already there.
+- No `get(i)`: a Set has no positions.
+- It uses `equals` and `hashCode` to find duplicates (Session 2).
+- `HashSet` order comes from the hash codes. It looks random. Never rely on it. My `[java, php, spring]` printed as `[spring, java, php]`.
+- Remove duplicates **and** keep the order: `new ArrayList<>(new LinkedHashSet<>(list))`.
+
+### Map
+| PHP | Java |
+|---|---|
+| `$ages['Ali'] = 30;` | `ages.put("Ali", 30);` (same key replaces the value) |
+| `$ages['Ali']` | `ages.get("Ali")` (`null` if missing) |
+| `$ages['Omar'] ?? 0` | `ages.getOrDefault("Omar", 0)` |
+| `array_key_exists('Sara', $ages)` | `ages.containsKey("Sara")` |
+| `foreach ($ages as $name => $age)` | `for (Map.Entry<String, Integer> e : ages.entrySet())` with `e.getKey()`, `e.getValue()` |
+
+- `TreeMap` sorts by **key** (A to Z), never by value. `{Ali=1, Omar=55, Sara=100}` whatever order I `put` them in.
+
+Counting words, a common interview pattern:
+```java
+Map<String, Integer> counts = new LinkedHashMap<>();
+for (String word : words) {
+    int oldCount = counts.getOrDefault(word, 0);   // 0 the first time
+    counts.put(word, oldCount + 1);                // put replaces the old count
+}
+// PHP: $counts[$word] = ($counts[$word] ?? 0) + 1;
+```
+
+- For-each: `for (Type item : collection)`, like `foreach ($collection as $item)`. Loop over a List directly. `entrySet()` exists only on a Map.
+
+### Boxing and the `null` trap
+- `int` to `Integer` is **boxing** (`List.of(1, 2, 3)`). `Integer` to `int` is **unboxing**: Java quietly calls `.intValue()`.
+- `int x = counts.get("go");` compiles, then crashes: `get` returns `null`, and `null.intValue()` is a `NullPointerException`. Use `getOrDefault`.
+
+### Queue and Deque
+```java
+Queue<String> queue = new ArrayDeque<>();
+queue.offer("doc1");     // add to the back
+queue.peek();            // look at the front (null if empty)
+queue.poll();            // take from the front (null if empty)
+while (!queue.isEmpty()) { ... queue.poll() ... }
+
+Deque<String> stack = new ArrayDeque<>();
+stack.push("type a");    // put on top
+stack.pop();             // take from the top: last in, first out
+```
+- `add`, `element` and `remove` do the same but **throw** when empty.
+- Don't use the old `Stack` class. Use `ArrayDeque`.
+
+### `println` versus `printf`
+- `println(x)` prints the value, and prints `null` for `null`.
+- `printf(format, ...)` reads its first argument as a template, like PHP's `printf("Hi %s", $name)`. A `null` template crashes.
+
 ## Maven and pom.xml
 
 `pom.xml` is like `composer.json`.
@@ -343,5 +433,8 @@ public record NonEmptyList<T>(List<T> items) {
 | `int cannot be converted to capture#1 of ? extends Number` | Adding to a `List<? extends ...>`. The real type is unknown | Use `? super` to add, or don't add |
 | `List<Double> cannot be converted to List<? super Integer>` | `Double` is a sibling of `Integer`, not a parent | Pass `List<Integer>`, `List<Number>` or `List<Object>` |
 | `<identifier> expected` | Method calls written in the class body, outside a method | Move the lines inside `main()` |
+| `for (counts : list.entrySet())` does not compile | For-each needs `Type item :`, and a List has no `entrySet()` | `for (String word : list)` |
+| `NullPointerException: Cannot invoke "Integer.intValue()"` | `int x = map.get(key)` with a missing key: unboxing `null` | `map.getOrDefault(key, 0)` |
+| `NullPointerException: Cannot invoke "String.length()"` inside `Formatter` | `printf(null)`: `printf` needs a format string | `println` |
 
 Reading an error: the first line says what went wrong; the first line with my package (`org.example`) says where.
