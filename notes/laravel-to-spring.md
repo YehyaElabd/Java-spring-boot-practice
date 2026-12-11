@@ -7,6 +7,7 @@
 - [Session 5: enums, records, immutability](#session-5-enums-records-immutability)
 - [Session 6: generics](#session-6-generics)
 - [Session 7: collections](#session-7-collections)
+- [Session 8: inside ArrayList and HashMap](#session-8-inside-arraylist-and-hashmap)
 - [Maven and pom.xml](#maven-and-pomxml)
 - [Errors I met](#errors-i-met)
 
@@ -397,6 +398,72 @@ stack.pop();             // take from the top: last in, first out
 ### `println` versus `printf`
 - `println(x)` prints the value, and prints `null` for `null`.
 - `printf(format, ...)` reads its first argument as a template, like PHP's `printf("Hi %s", $name)`. A `null` template crashes.
+
+## Session 8: inside ArrayList and HashMap
+
+### Big-O
+Big-O counts **steps**, not seconds: how the work grows when the data grows. `n` is the number of items.
+
+| Big-O | Name | Data doubles → time | Example |
+|---|---|---|---|
+| O(1) | constant | same | `list.get(5)`, `set.contains(x)` |
+| O(n) | linear | 2× | `list.contains(x)` |
+| O(n²) | quadratic | 4× | an O(n) call inside a loop over n items |
+
+- Like a database query with an index (O(1)-ish) against one that scans every row (O(n)).
+- **A slow step inside a loop multiplies.** My `add(0, i)` loop: 100,000 → 317 ms, 200,000 → 1,239 ms (3.9×, O(n²)). `add(i)` at the end stayed at 4 ms.
+- Big-O shows at large sizes. Small times (a few ms) are noisy.
+
+### ArrayList inside
+An array: numbered boxes side by side. **size** = items I have, **capacity** = boxes that exist.
+
+| Operation | Big-O | Why |
+|---|---|---|
+| `get(i)` | O(1) | Java calculates where box `i` is |
+| `add(x)` at the end | O(1) amortized | next empty box. When full: new array about 1.5× bigger, copy everything (rare) |
+| `add(0, x)`, `remove(0)` | O(n) | every item shifts one box |
+| `contains(x)` | O(n) | `equals` on each item, one by one |
+
+- That's why a queue uses `ArrayDeque`, not `ArrayList`: taking from the front of an `ArrayList` is O(n).
+- **Amortized O(1):** usually O(1), sometimes a costly copy, O(1) on average.
+
+### HashMap inside
+An array of **buckets** (16 by default). `put(key, value)`:
+1. `key.hashCode()` gives a number.
+2. The number becomes a bucket index (0–15).
+3. Empty bucket: store it. Not empty: `equals` on each key there. Same key → replace the value. Different key → store it beside them (a **collision**).
+
+- `get` does the same steps, so it's O(1) on average. Many collisions in one bucket make it slower (Java 8+ turns a crowded bucket into a small tree).
+- At 75% full, the table doubles and every entry moves (like `ArrayList` growing): `put` is O(1) amortized.
+- A `HashSet` is a `HashMap` that uses only the keys.
+- Printing walks buckets 0 to 15. My `"spring"` (bucket 0), `"java"` (3), `"php"` (9) printed as `[spring, java, php]`. That's the "random" order from Session 7.
+
+### hashCode and equals
+| Method | Job |
+|---|---|
+| `hashCode()` | picks the **bucket**: where to look |
+| `equals()` | confirms the key **inside** that bucket |
+
+- `String.hashCode()` comes from the letters, so it's always the same: `"A1"` → `'A' × 31 + '1'` = `65 × 31 + 49` = 2064.
+- `Integer.hashCode()` is the number itself.
+- Without an override, `hashCode()` comes from `Object`: a different number for every `new`, even with equal content.
+- Rules: equal objects **must** have equal hash codes. The same object keeps its hash while its fields don't change. Different objects **may** share one (collision).
+- **`equals` without `hashCode`** (my `Sku` test): size 2 for two equal items, `contains` → `false`. Java looked in an empty bucket and never called `equals`.
+- Keys should be immutable. If a key's field changes inside a `HashSet`, its hash changes and Java looks in the wrong bucket.
+- **Records** write `equals` and `hashCode` from all fields, and the fields are `final`. A good default for keys and set items.
+
+### Measuring
+```java
+long start = System.nanoTime();
+// work, in a loop
+long ms = (System.nanoTime() - start) / 1_000_000;   // / 1_000 for microseconds
+```
+- `1_000_000` = `1000000`. The `_` is only for reading.
+- `0 ms` means under 1 ms: whole-number division drops the fraction.
+- Measure many calls, not one. Java **warms up** (the JIT compiler makes hot code faster), so the first call is slow.
+- 10,000 × `contains(-1)` on 100,000 items: `ArrayList` 955 ms (about 1,000,000,000 `equals` checks), `HashSet` under 1 ms.
+- Interview fix for O(n²): put items in a `HashSet` or `HashMap` first, then look up in O(1).
+- Copy-paste trap: my second loop still said `list.contains`, so I timed the list twice.
 
 ## Maven and pom.xml
 
